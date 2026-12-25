@@ -13,6 +13,7 @@ import {
 
 import { humanizedDateTime, favsToHotswap, getMessageTimeStamp, dragElement, isMobile, initRossMods } from './scripts/RossAscends-mods.js';
 import { userStatsHandler, statMesProcess, initStats } from './scripts/stats.js';
+import { toSommutCard } from './scripts/sommutai-export.js';
 import {
     generateKoboldWithStreaming,
     kai_settings,
@@ -12538,13 +12539,25 @@ jQuery(async function () {
 
         // Save before exporting
         await createOrEditCharacter();
-        const body = { format, avatar_url: characters[this_chid].avatar };
+        const body = { format: format === 'sommutai' ? 'json' : format, avatar_url: characters[this_chid].avatar };
 
         const response = await fetch('/api/characters/export', {
             method: 'POST',
             headers: getRequestHeaders(),
             body: JSON.stringify(body),
         });
+
+        if (format === 'sommutai') {
+            try {
+                if (!response.ok) throw new Error(response.statusText);
+                const card = toSommutCard(await response.json());
+                const filename = body.avatar_url.replace(/\.png$/i, '.sommutai.json');
+                download(JSON.stringify(card, null, 2), filename, 'application/json');
+            } catch {
+                toastr.error(t`Could not export the SommutAI card.`);
+            }
+            return;
+        }
 
         if (response.ok) {
             const filename = characters[this_chid].avatar.replace('.png', `.${format}`);
